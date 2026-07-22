@@ -1,0 +1,47 @@
+src/gam/auth.ts
+  0b45a727014728e2 1-125
+src/config.ts
+  0b45a727014728e2 9-10,12-21,75-84,90-100
+src/login.ts
+  0b45a727014728e2 1-88
+package.json
+  0b45a727014728e2 14
+.env.example
+  0b45a727014728e2 4-11,16-23
+.gitignore
+  0b45a727014728e2 14-16
+README.md
+  0b45a727014728e2 43-59,68-69,72-76,118-119,160-176,185-186,189-193
+---
+{
+  "schema_version": "zax-attestation/1.2.0",
+  "base_commit_sha": "25a0b95fa8c051976cf98814f6d074222a01ba64",
+  "prompts": {
+    "0b45a727014728e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d17c760b-ff3b-41e7-ae2c-fdf4361024ce",
+        "model": "claude-sonnet-5"
+      },
+      "skills": [
+        {
+          "id": "model",
+          "ts": "2026-07-21T16:18:55.208Z"
+        }
+      ],
+      "tool_counts": {
+        "ToolSearch": 1,
+        "WebSearch": 8,
+        "WebFetch": 11,
+        "Bash": 18,
+        "AskUserQuestion": 2,
+        "Write": 17,
+        "Edit": 19,
+        "Read": 1
+      },
+      "total_additions": 682,
+      "total_deletions": 0,
+      "overriden_lines": 1
+    }
+  }
+}
