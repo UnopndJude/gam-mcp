@@ -1,0 +1,60 @@
+package.json
+  0b45a727014728e2 1-31
+tsconfig.json
+  0b45a727014728e2 1-20
+.gitignore
+  0b45a727014728e2 1-21
+.env.example
+  0b45a727014728e2 1-31
+src/config.ts
+  0b45a727014728e2 1-87
+src/audit.ts
+  0b45a727014728e2 1-72
+src/security.ts
+  0b45a727014728e2 1-78
+src/gam/client.ts
+  0b45a727014728e2 1-116
+src/tools/registry.ts
+  0b45a727014728e2 1-56
+src/tools/read.ts
+  0b45a727014728e2 1-119
+src/tools/write.ts
+  0b45a727014728e2 1-143
+src/index.ts
+  0b45a727014728e2 1-110
+README.md
+  0b45a727014728e2 1-162
+LICENSE
+  0b45a727014728e2 1-21
+---
+{
+  "schema_version": "zax-attestation/1.2.0",
+  "base_commit_sha": "1724068f5c9a0801957ef071c35d5f3803790de5",
+  "prompts": {
+    "0b45a727014728e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d17c760b-ff3b-41e7-ae2c-fdf4361024ce",
+        "model": "claude-sonnet-5"
+      },
+      "skills": [
+        {
+          "id": "model",
+          "ts": "2026-07-21T16:18:55.208Z"
+        }
+      ],
+      "tool_counts": {
+        "ToolSearch": 1,
+        "WebSearch": 8,
+        "WebFetch": 11,
+        "Bash": 12,
+        "AskUserQuestion": 1,
+        "Write": 15,
+        "Edit": 4
+      },
+      "total_additions": 1443,
+      "total_deletions": 0,
+      "overriden_lines": 0
+    }
+  }
+}
