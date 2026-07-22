@@ -6,9 +6,19 @@
  * process only.
  */
 
+export type AuthMode = "service_account" | "user_oauth";
+
 export interface Config {
-  /** Path to the service-account JSON key (kept in-process only). */
-  credentialsPath: string;
+  /** How access tokens are obtained. */
+  authMode: AuthMode;
+  /** Path to the service-account JSON key (service_account mode only). */
+  credentialsPath?: string;
+  /** OAuth client id (user_oauth mode only). */
+  oauthClientId?: string;
+  /** OAuth client secret (user_oauth mode only). */
+  oauthClientSecret?: string;
+  /** Where the per-user refresh token is cached (user_oauth mode only). */
+  tokenStorePath: string;
   /** GAM network codes this server is permitted to touch. */
   networkAllowlist: string[];
   /** Network code used when a tool call omits one. */
@@ -62,14 +72,32 @@ export function loadConfig(): Config {
     throw new Error(`Unsupported GAM_API_MODE: ${apiMode} (only 'rest' is supported)`);
   }
 
-  return {
-    credentialsPath: required("GOOGLE_APPLICATION_CREDENTIALS"),
+  const authMode = optional("GAM_AUTH_MODE", "service_account");
+  if (authMode !== "service_account" && authMode !== "user_oauth") {
+    throw new Error(
+      `Unsupported GAM_AUTH_MODE: ${authMode} (use 'service_account' or 'user_oauth')`,
+    );
+  }
+
+  const base = {
+    authMode: authMode as AuthMode,
+    tokenStorePath: optional("GAM_TOKEN_STORE", "./.tokens.json"),
     networkAllowlist,
     defaultNetworkCode,
     readOnly: optional("GAM_READ_ONLY", "true").toLowerCase() === "true",
     confirmTokenTtlSeconds: Number(optional("GAM_CONFIRM_TOKEN_TTL_SECONDS", "120")),
     auditDir: optional("GAM_AUDIT_DIR", "./audit"),
-    apiMode,
+    apiMode: apiMode as "rest",
+  };
+
+  if (authMode === "service_account") {
+    return { ...base, credentialsPath: required("GOOGLE_APPLICATION_CREDENTIALS") };
+  }
+  // user_oauth
+  return {
+    ...base,
+    oauthClientId: required("GAM_OAUTH_CLIENT_ID"),
+    oauthClientSecret: required("GAM_OAUTH_CLIENT_SECRET"),
   };
 }
 

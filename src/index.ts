@@ -25,6 +25,7 @@ import { loadConfig } from "./config.js";
 import { AuditLogger } from "./audit.js";
 import { WriteGate } from "./security.js";
 import { GamClient } from "./gam/client.js";
+import { buildAuth } from "./gam/auth.js";
 import { readTools } from "./tools/read.js";
 import { writeTools } from "./tools/write.js";
 import type { ToolContext, ToolDef } from "./tools/registry.js";
@@ -38,7 +39,7 @@ async function main() {
   const config = loadConfig();
   const audit = new AuditLogger(config.auditDir);
   const gate = new WriteGate(config.confirmTokenTtlSeconds);
-  const gam = new GamClient(config);
+  const gam = new GamClient(buildAuth(config), config.readOnly);
 
   const ctx: ToolContext = { config, gam, gate, audit, now: () => Date.now() };
 
@@ -100,7 +101,7 @@ async function main() {
   await server.connect(transport);
   // stderr is safe for logs; stdout is the MCP channel.
   console.error(
-    `gam-mcp started (readOnly=${config.readOnly}, networks=${config.networkAllowlist.join(",")}, tools=${tools.length})`,
+    `gam-mcp started (auth=${gam.authMode}, readOnly=${config.readOnly}, networks=${config.networkAllowlist.join(",")}, tools=${tools.length})`,
   );
 }
 

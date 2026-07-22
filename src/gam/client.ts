@@ -1,10 +1,9 @@
 /**
  * Google Ad Manager REST (Beta) client wrapper.
  *
- * Auth: a service-account key authenticated via google-auth-library. The
- * OAuth scope is chosen by posture — in read-only mode we request the
- * `admanager.readonly` scope so least-privilege is enforced at the token
- * level, not just in application logic.
+ * The client is auth-agnostic: it takes an `AuthStrategy` (service account,
+ * per-user OAuth, or a future OBO strategy) and only ever asks it for a bearer
+ * token. Scope/least-privilege is decided by the strategy at construction.
  *
  * Reference:
  *   Base    https://admanager.googleapis.com/v1
@@ -13,12 +12,9 @@
  *   Docs    https://developers.google.com/ad-manager/api/beta
  */
 
-import { GoogleAuth } from "google-auth-library";
-import type { Config } from "../config.js";
+import type { AuthStrategy } from "./auth.js";
 
 const BASE_URL = "https://admanager.googleapis.com/v1";
-const SCOPE_FULL = "https://www.googleapis.com/auth/admanager";
-const SCOPE_READONLY = "https://www.googleapis.com/auth/admanager.readonly";
 
 export interface GamRequestOptions {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
@@ -31,21 +27,19 @@ export interface GamRequestOptions {
 }
 
 export class GamClient {
-  private readonly auth: GoogleAuth;
+  constructor(
+    private readonly auth: AuthStrategy,
+    private readonly readOnly: boolean,
+  ) {}
 
-  constructor(private readonly config: Config) {
-    // In read-only posture we only ever obtain a read-only token, so even a
-    // bug that reaches a write path cannot mutate anything at Google's side.
-    const scopes = config.readOnly ? [SCOPE_READONLY] : [SCOPE_FULL];
-    this.auth = new GoogleAuth({
-      keyFilename: config.credentialsPath,
-      scopes,
-    });
+  /** True when this client was constructed in read-only posture. */
+  get isReadOnly(): boolean {
+    return this.readOnly;
   }
 
-  /** True when this client was constructed with a read-only token scope. */
-  get isReadOnly(): boolean {
-    return this.config.readOnly;
+  /** The active auth strategy id (for logs/audit; never a secret). */
+  get authMode(): string {
+    return this.auth.mode;
   }
 
   private buildUrl(path: string, query?: GamRequestOptions["query"]): string {
@@ -63,9 +57,7 @@ export class GamClient {
    * parsed JSON. Throws with the GAM error body on non-2xx.
    */
   async request<T = unknown>(opts: GamRequestOptions): Promise<T> {
-    const client = await this.auth.getClient();
-    const { token } = await client.getAccessToken();
-    if (!token) throw new Error("Failed to obtain an access token from the service account");
+    const token = await this.auth.getAccessToken();
 
     const res = await fetch(this.buildUrl(opts.path, opts.query), {
       method: opts.method ?? "GET",

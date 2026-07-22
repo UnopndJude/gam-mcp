@@ -40,6 +40,23 @@ In short: the per-user OAuth *on-behalf-of* pattern — where each call runs aga
 
 The service-account key and access tokens live in this process only and are never placed in a tool result. Claude Code's own permission prompt gates each tool call as a separate, outer layer.
 
+### Authentication modes
+
+The client is auth-agnostic (`AuthStrategy`), so the same tools work under any of:
+
+- **`service_account`** — one shared identity. Simplest for a local, single-operator setup. This is the "master key" model every off-the-shelf GAM MCP server uses.
+- **`user_oauth`** — **per-user identity.** Each operator runs `npm run login` once to authorize with their own Google account; the server then calls GAM **as that user**, so their own GAM role bounds every action and the audit trail attributes to a real person. Works over stdio today. Only a refresh token (never an access token) is cached, at `GAM_TOKEN_STORE`.
+- **OBO (roadmap)** — central multi-tenant on-behalf-of, where an incoming authenticated user maps to their stored per-user credential. Requires the HTTP transport; the `AuthStrategy` interface is the drop-in point.
+
+Set the mode with `GAM_AUTH_MODE`. For `user_oauth`:
+
+```bash
+GAM_AUTH_MODE=user_oauth
+GAM_OAUTH_CLIENT_ID=xxxx.apps.googleusercontent.com
+GAM_OAUTH_CLIENT_SECRET=xxxx
+npm run build && npm run login   # opens a browser, caches the refresh token
+```
+
 ### Tools
 
 **Read** (always on): `get_network`, `list_orders`, `get_order`, `list_line_items`, `get_line_item`, `run_report`.
@@ -48,10 +65,15 @@ The service-account key and access tokens live in this process only and are neve
 
 ### Prerequisites (one-time, in the GAM + GCP consoles)
 
+Shared, both modes:
+
 1. **Enable the API** — GAM → Admin → Global settings → Network settings → turn on **API access**. Note your **network code** (the number in `admanager.google.com/<code>#home`).
 2. **GCP project** — enable the *Google Ad Manager API*.
-3. **Service account** — create one, download a JSON key. Never commit it.
-4. **Least privilege in GAM** — add the service-account email as a GAM user with a role scoped to what you need (start read-only).
+
+Then, depending on `GAM_AUTH_MODE`:
+
+- **`service_account`** — create a service account, download a JSON key (never commit it), and add the service-account email as a GAM user with a least-privilege role (start read-only).
+- **`user_oauth`** — create an **OAuth 2.0 Client ID (type: Desktop app)** and configure the consent screen. No key file and no extra GAM user needed — each operator just has to already be a GAM user. Run `npm run login` to authorize.
 
 ### Install
 
@@ -93,7 +115,8 @@ Uses the **Ad Manager API (Beta) REST** (`https://admanager.googleapis.com/v1`).
 
 ### Roadmap
 
-- [ ] Per-user OAuth on-behalf-of (central/multi-tenant deployment)
+- [x] Per-user OAuth identity for local/stdio (`GAM_AUTH_MODE=user_oauth`)
+- [ ] Central multi-tenant on-behalf-of (needs HTTP transport + IdP)
 - [ ] Streamable HTTP transport
 - [ ] SOAP fallback for operations not yet in Beta REST
 - [ ] Rate limiting and budget/impression caps on writes
@@ -134,6 +157,23 @@ Ad Manager용 MCP 서버는 이미 있지만, 전부 보안 민감·다중 사�
 
 키·토큰은 서버 프로세스에만 존재하고 도구 결과에 절대 담기지 않습니다. Claude Code 자체 permission 프롬프트가 별도의 바깥 계층으로 각 호출을 게이트합니다.
 
+### 인증 모드
+
+클라이언트가 auth-agnostic(`AuthStrategy`)이라 아래 어느 방식이든 같은 도구가 동작합니다:
+
+- **`service_account`** — 단일 공유 신원. 로컬 단일 운영자에게 가장 단순. 기성 GAM MCP가 모두 쓰는 "마스터 키" 모델.
+- **`user_oauth`** — **사용자별 신원.** 각 운영자가 `npm run login`으로 자기 Google 계정을 1회 인증하면, 서버가 **그 사용자로서** GAM을 호출 → 본인의 GAM role이 모든 액션의 한도가 되고 감사 로그가 실제 사람에게 귀속됩니다. 지금 stdio에서 동작하며, refresh token만(액세스 토큰은 절대 저장 안 함) `GAM_TOKEN_STORE`에 캐시됩니다.
+- **OBO (로드맵)** — 중앙 멀티테넌트 on-behalf-of. 인증된 사용자를 그의 저장된 자격증명에 매핑. HTTP transport 필요하며, `AuthStrategy` 인터페이스가 그 확장 지점입니다.
+
+`GAM_AUTH_MODE`로 선택. `user_oauth` 예:
+
+```bash
+GAM_AUTH_MODE=user_oauth
+GAM_OAUTH_CLIENT_ID=xxxx.apps.googleusercontent.com
+GAM_OAUTH_CLIENT_SECRET=xxxx
+npm run build && npm run login   # 브라우저 인증 → refresh token 캐시
+```
+
 ### 도구
 
 **읽기**(상시): `get_network`, `list_orders`, `get_order`, `list_line_items`, `get_line_item`, `run_report`.
@@ -142,10 +182,15 @@ Ad Manager용 MCP 서버는 이미 있지만, 전부 보안 민감·다중 사�
 
 ### 사전 준비 (GAM + GCP 콘솔, 1회)
 
+공통 (두 모드 모두):
+
 1. **API 활성화** — GAM → Admin → Global settings → Network settings → **API access** 켜기. **네트워크 코드**(`admanager.google.com/<코드>#home`의 숫자) 확인.
 2. **GCP 프로젝트** — *Google Ad Manager API* 활성화.
-3. **서비스 계정** — 생성 후 JSON 키 다운로드. 절대 커밋 금지.
-4. **GAM 최소 권한** — 서비스 계정 이메일을 GAM 사용자로 추가하고 필요한 만큼의 role만 부여(읽기 전용으로 시작).
+
+그다음 `GAM_AUTH_MODE`에 따라:
+
+- **`service_account`** — 서비스 계정 생성 → JSON 키 다운로드(커밋 금지) → 서비스 계정 이메일을 GAM 사용자로 추가하고 최소 권한 role 부여(읽기 전용으로 시작).
+- **`user_oauth`** — **OAuth 2.0 Client ID(유형: 데스크톱 앱)** 생성 + consent 화면 설정. 키 파일·추가 GAM 사용자 불필요 — 각 운영자가 이미 GAM 사용자이기만 하면 됨. `npm run login`으로 인증.
 
 ### 설치 · 설정 · 등록
 

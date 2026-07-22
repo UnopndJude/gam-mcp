@@ -11,6 +11,9 @@ dist/
 *.key.json
 service-account*.json
 credentials*.json
+# per-user OAuth token cache
+.tokens.json
+*.tokens.json
 
 # audit logs (may contain operational data)
 audit/
