@@ -1,0 +1,31 @@
+{
+  "name": "gam-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Secure, self-hosted MCP server for Google Ad Manager (read + gated write) — credential custody stays in-process, model never sees tokens.",
+  "type": "module",
+  "bin": {
+    "gam-mcp": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@google-ads/admanager": "^0.1.0",
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "google-auth-library": "^9.0.0",
+    "zod": "^3.23.0",
+    "zod-to-json-schema": "^3.23.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.5.0"
+  }
+}

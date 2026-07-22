@@ -1,0 +1,21 @@
+# dependencies
+node_modules/
+
+# build
+dist/
+
+# secrets — NEVER commit
+.env
+.env.*
+!.env.example
+*.key.json
+service-account*.json
+credentials*.json
+
+# audit logs (may contain operational data)
+audit/
+*.audit.log
+
+# misc
+.DS_Store
+*.log
